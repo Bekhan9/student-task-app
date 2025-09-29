@@ -16,7 +16,6 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    // Добавил опциональный параметр id для поиска по ID
     @GetMapping("/tasks")
     public String listTasks(@RequestParam(value = "id", required = false) Long id,
                             Model model) {
@@ -27,7 +26,7 @@ public class TaskController {
             tasks = taskService.findById(id).map(List::of).orElse(List.of());
         }
         model.addAttribute("tasks", tasks);
-        model.addAttribute("searchId", id); // чтобы сохранить введённое значение в поле
+        model.addAttribute("searchId", id);
         return "tasks";
     }
 
