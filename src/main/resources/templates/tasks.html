@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Tasks</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+<body class="container py-4">
+
+<h2 class="mb-3">Tasks</h2>
+
+
+<form class="row gy-2 gx-2 align-items-center mb-3" method="get" action="/tasks">
+    <div class="col-auto">
+        <input class="form-control" type="number" name="id" min="1"
+               th:value="${searchId}" placeholder="Search by ID (e.g. 3)">
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn btn-outline-secondary" href="/tasks">Reset</a>
+    </div>
+</form>
+
+
+<form class="row gy-2 gx-2 align-items-center mb-4" action="/tasks/save" method="post">
+    <div class="col-auto"><input class="form-control" name="name" placeholder="Task name" required></div>
+    <div class="col-auto"><input class="form-control" name="description" placeholder="Description" required></div>
+    <div class="col-auto"><input class="form-control" name="deadlineDate" type="date" required></div>
+    <div class="col-auto form-check">
+        <input class="form-check-input" type="checkbox" id="new_completed" name="completed">
+        <label class="form-check-label" for="new_completed">Completed</label>
+    </div>
+    <div class="col-auto"><button class="btn btn-success" type="submit">Add</button></div>
+</form>
+
+<table class="table table-hover align-middle">
+    <thead>
+    <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Deadline</th>
+        <th>Status</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="t, iStat : ${tasks}">
+        <td th:text="${t.id}"></td>
+        <td th:text="${t.name}"></td>
+        <td th:text="${t.deadlineDate}"></td>
+        <td>
+            <span th:text="${t.completed ? 'Completed' : 'Pending'}"
+                  th:classappend="${t.completed} ? 'badge bg-success' : 'badge bg-warning text-dark'"></span>
+        </td>
+        <td class="text-nowrap">
+            <button class="btn btn-primary btn-sm"
+                    th:attr="data-id=${t.id}"
+                    data-bs-toggle="modal" data-bs-target="#taskModal"
+                    onclick="openDetails(this)">Details</button>
+            <form th:action="@{'/tasks/toggle/' + ${t.id}}" method="post" class="d-inline">
+                <button class="btn btn-outline-secondary btn-sm" type="submit">Toggle</button>
+            </form>
+            <form th:action="@{'/tasks/delete/' + ${t.id}}" method="post" class="d-inline">
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(tasks)}">
+        <td colspan="5" class="text-center text-muted">Nothing found</td>
+    </tr>
+    </tbody>
+</table>
+
+<a class="btn btn-outline-secondary" href="/students">Назад к студентам</a>
+
+<!-- Modal -->
+<div class="modal fade" id="taskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Task details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="taskForm" action="/tasks/save" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="task_id">
+                    <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        <input class="form-control" name="name" id="task_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" id="task_description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deadline</label>
+                        <input class="form-control" type="date" name="deadlineDate" id="task_deadline" required>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="completed" id="task_completed">
+                        <label class="form-check-label" for="task_completed">Completed</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    async function openDetails(btn) {
+      const id = btn.getAttribute('data-id');
+      const res = await fetch(`/tasks/${id}`);
+      if (!res.ok) return;
+      const t = await res.json();
+      document.getElementById('task_id').value = t.id;
+      document.getElementById('task_name').value = t.name ?? '';
+      document.getElementById('task_description').value = t.description ?? '';
+      document.getElementById('task_deadline').value = (t.deadlineDate ?? '');
+      document.getElementById('task_completed').checked = !!t.completed;
+    }
+</script>
+
+</body>
+</html>
